@@ -89,25 +89,35 @@ def ThrowTypeNotInDomain(func_name: str, param_name: str,
 # #############################################################################
 
 # #############################################################################
+# If max_results == 0 no results will be returned; if < 0, all results.
+def GetProcsBasicMax(all_procs: bool = True, max_results: int = 0,
+                     src_attrs: list[str] = []) -> dict[int, dict]:
+    results: dict[int, dict] = {}
+
+    if (max_results != 0):
+        tmp_attrs: list[str] = src_attrs.copy()
+        mod_attrs: bool      = False
+        if ((all_procs == False) and
+            (len(tmp_attrs) > 0) and ("cwd" not in tmp_attrs)):
+            mod_attrs = True
+            tmp_attrs.append("cwd")
+        for this_proc in psutil.process_iter():
+            this_data: dict = this_proc.as_dict(tmp_attrs, None)
+            this_pid:  int  = this_data["pid"]
+            if ((this_pid != None) and
+                (all_procs or (this_data["cwd"] is not None))):
+                results[this_pid] = this_data;
+                if (mod_attrs):
+                    del results[this_pid]["cwd"]
+                if ((max_results > 0) and (len(results) == max_results)):
+                    break
+    return(results)
+# #############################################################################
+
+# #############################################################################
 def GetProcsBasic(all_procs: bool = True,
                   src_attrs: list[str] = []) -> dict[int, dict]:
-    results  : dict[int, dict] = {}
-    tmp_attrs: list[str]       = src_attrs
-    mod_attrs: bool            = False
-    if ((all_procs == False) and
-        (len(tmp_attrs) > 0) and ("cwd" not in tmp_attrs)):
-        mod_attrs = True
-        tmp_attrs.append("cwd")
-    for this_proc in psutil.process_iter():
-        this_data: dict = this_proc.as_dict(tmp_attrs, None)
-        this_pid:  int  = this_data["pid"]
-        if ((this_pid != None) and
-            (all_procs or (this_data["cwd"] is not None))):
-            results[this_pid] = this_data;
-            if (mod_attrs):
-                del results[this_pid]["cwd"]
-
-    return results
+    return(GetProcsBasicMax(all_procs, -1, src_attrs))
 # #############################################################################
 
 # #############################################################################
@@ -288,6 +298,60 @@ def _TEST_ProcDictTypes(proc_list: dict[int, dict]) -> None:
 # #############################################################################
 
 # #############################################################################
+def _TEST_GetMaxResultsString(max_results: int) -> str:
+    max_string: str = str(max_results)
+
+    if (max_results == 0):
+        max_string += " (None)"
+    elif (max_results < 0):
+        max_string += " (All)"
+
+    return(max_string)
+# #############################################################################
+
+# #############################################################################
+def _TEST_GetProcInfoKeys(max_results: int = -1) -> None:
+    all_procs : bool            = True
+    max_string: str             = _TEST_GetMaxResultsString(max_results)
+    proc_list : dict[int, dict] = {}
+    keys_set  : set[str]        = set()
+    print("==================================================================")
+    print(UnderlineString("_TEST_GetProcInfoKeys(): " +
+                          "max results=" + max_string +
+                          " / all procs=" + str(all_procs)))
+    proc_list = GetProcsBasicMax(all_procs, max_results)
+    keys_set.update(proc_list[next(iter(proc_list))].keys())
+    print(UnderlineString("Found " + str(len(keys_set)) +
+                          " Unique Process Info Keys"))
+    for this_key in sorted(keys_set):
+        print(this_key)
+    print("==================================================================")
+    print("")
+# #############################################################################
+
+# #############################################################################
+def _TEST_GetAndDumpMaxResults(max_results: int = -1) -> None:
+    all_procs : bool            = True
+    max_string: str             = _TEST_GetMaxResultsString(max_results)
+    proc_list : dict[int, dict] = {}
+    print("==================================================================")
+    print(UnderlineString("_TEST_GetAndDumpMaxResults(): " +
+                          "max results=" + max_string +
+                          " / all procs=" + str(all_procs)))
+    proc_list = GetProcsBasicMax(all_procs, max_results)
+    EmitProcsDict(proc_list)
+    print("------------------------------------------------------------------")
+    all_procs = False
+    print(UnderlineString("_TEST_GetAndDumpMaxResults(): " +
+                          "max results=" + max_string +
+                          " / all procs=" + str(all_procs)))
+    proc_list = GetProcsBasicMax(all_procs, max_results)
+    EmitProcsDict(proc_list)
+    print("==================================================================")
+    print("")
+# #############################################################################
+
+# #############################################################################
 def _TEST_DumpAllProcs(proc_list: dict[int, dict]) -> None:
     print("==================================================================")
     print(UnderlineString("_TEST_DumpAllProcs(): " +
@@ -463,6 +527,8 @@ if __name__ == "__main__":
     try:
         proc_list: dict[int, dict] = GetProcs()
         _TEST_ProcDictTypes(proc_list)
+        _TEST_GetProcInfoKeys(5)
+        _TEST_GetAndDumpMaxResults(5)
         _TEST_DumpAllProcs(proc_list)
         _TEST_RegexPatternTypes()
         _TEST_FilterProcsByPattern()
@@ -475,4 +541,7 @@ if __name__ == "__main__":
               file=sys.stderr)
         print(traceback.format_exc())
 # #############################################################################
+
+
+
 
