@@ -185,7 +185,8 @@ def GetProcsByBaseName(base_name: str,
         raise ValueError("Invocation with an empty process base name.")
 
     return(FilterProcsByPattern(
-        re.compile("'exe': '.*\\/" + re.escape(base_name) + ".*'"), proc_list))
+        re.compile("'exe': '.*(\\\\|/)" + re.escape(base_name) + ".*'"),
+        proc_list))
 # #############################################################################
 
 # #############################################################################
@@ -318,10 +319,10 @@ def _TEST_FilterProcsByPattern() -> None:
         FilterProcsByPattern("python"))
     print("------------------------------------------------------------------")
     print(UnderlineString(
-        "FilterProcsByPattern(): 'exe': '.*\\/python(\\d+\\.\\d+)?.*'"))
+        "FilterProcsByPattern(): 'exe': '.*(\\\\|/)python(\\d+\\.\\d+)?.*'"))
     EmitProcsDict(
         FilterProcsByPattern(
-            re.compile("'exe': '.*\\/python(\\d+\\.\\d+)?.*'")))
+            re.compile("'exe': '.*(\\\\|/)python(\\d+\\.\\d+)?.*'")))
     print("------------------------------------------------------------------")
     try:
         EmitProcsDict(FilterProcsByPattern(1.23))
