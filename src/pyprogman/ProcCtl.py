@@ -92,6 +92,18 @@ def ThrowTypeNotInDomain(func_name: str, param_name: str,
 # If max_results == 0 no results will be returned; if < 0, all results.
 def GetProcsBasicMax(all_procs: bool = True, max_results: int = 0,
                      src_attrs: list[str] = []) -> dict[int, dict]:
+    """
+    Retrieve information about current active processes up to a specified maximum.
+
+    Args:
+        all_procs:   False to exclude processes owned by others or not on a terminal.
+        max_results: Maximum number of elements to be returned. If negative, all.
+        src_attrs:   List of desired process attribute keys. If empty, all.
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+    """
+
     results: dict[int, dict] = {}
 
     if (max_results != 0):
@@ -117,16 +129,49 @@ def GetProcsBasicMax(all_procs: bool = True, max_results: int = 0,
 # #############################################################################
 def GetProcsBasic(all_procs: bool = True,
                   src_attrs: list[str] = []) -> dict[int, dict]:
+    """
+    Retrieve information about current active processes.
+
+    Args:
+        all_procs: False to exclude processes owned by others or not on a terminal.
+        src_attrs: List of desired process attribute keys. If empty, all.
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+    """
+
     return(GetProcsBasicMax(all_procs, -1, src_attrs))
 # #############################################################################
 
 # #############################################################################
 def GetProcs(all_procs: bool = False) -> dict[int, dict]:
+    """
+    Retrieve information about current active processes.
+
+    Args:
+        all_procs: False to exclude processes owned by others or not on a terminal.
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+        where <proc-attr-key> is 'exe' and 'pid'.
+    """
+
     return(GetProcsBasic(all_procs, ["pid", "exe"]))
 # #############################################################################
 
 # #############################################################################
 def GetProcsInterpreter(all_procs: bool = False) -> dict[int, dict]:
+    """
+    Retrieve information about current active processes.
+
+    Args:
+        all_procs: False to exclude processes owned by others or not on a terminal.
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+        where <proc-attr-key> is 'cmdline', 'exe', and 'pid'.
+    """
+
     return(GetProcsBasic(all_procs, ["pid", "exe", "cmdline"]))
 # #############################################################################
 
@@ -134,6 +179,20 @@ def GetProcsInterpreter(all_procs: bool = False) -> dict[int, dict]:
 def FilterProcsByPID(src_pid_spec: int | list[int] | set[int],
                      src_proc_list: dict[int, dict] =
                      GetProcs()) -> dict[int, dict]:
+    """
+    Filters a dictionary of processes by PID.
+
+    Args:
+        src_pid_spec : Specifies the desired PID(s).
+        src_proc_list: The source dictionary to be filtered.
+
+    Returns:
+        A copy of the source dictionary, filtered as specified.
+
+    Raises:
+        TypeError if src_pid_spec is invalid.
+    """
+
     tmp_pid_spec: set[int] = set()
 
     if (type(src_pid_spec) is int):
@@ -157,12 +216,40 @@ def FilterProcsByPID(src_pid_spec: int | list[int] | set[int],
 
 # #############################################################################
 def GetProcsByPID(src_pid_spec: int | list[int] | set[int]) -> dict[int, dict]:
+    """
+    Retrieve a dictionary of processes for specified PID(s).
+
+    Args:
+        src_pid_spec : Specifies the desired PID(s).
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+        where <proc-attr-key> is 'exe' and 'pid'.
+
+    Raises:
+        TypeError if src_pid_spec is invalid.
+    """
+
     return(FilterProcsByPID(src_pid_spec, GetProcs()))
 # #############################################################################
 
 # #############################################################################
 def GetProcsInterpreterByPID(src_pid_spec: int | list[int] |
                              set[int]) -> dict[int, dict]:
+    """
+    Retrieve a dictionary of processes for specified PID(s).
+
+    Args:
+        src_pid_spec : Specifies the desired PID(s).
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+        where <proc-attr-key> is 'cmdline', 'exe', and 'pid'.
+
+    Raises:
+        TypeError if src_pid_spec is invalid.
+    """
+
     return(FilterProcsByPID(src_pid_spec, GetProcsInterpreter()))
 # #############################################################################
 
@@ -170,6 +257,20 @@ def GetProcsInterpreterByPID(src_pid_spec: int | list[int] |
 def FilterProcsByPattern(src_pattern_spec: str | re.Pattern,
                          src_proc_list: dict[int, dict] =
                          GetProcs()) -> dict[int, dict]:
+    """
+    Filters a dictionary of processes by a specified regex pattern.
+
+    Args:
+        src_pattern_spec: Specifies the regex pattern to be matched.
+        src_proc_list   : The source dictionary to be filtered.
+
+    Returns:
+        A copy of the source dictionary, filtered as specified.
+
+    Raises:
+        TypeError if src_pattern_spec is invalid.
+    """
+
     if (type(src_pattern_spec) is str):
         tmp_pattern_spec: re.Pattern = re.compile(re.escape(src_pattern_spec))
     elif (type(src_pattern_spec) is re.Pattern):
@@ -191,6 +292,20 @@ def FilterProcsByPattern(src_pattern_spec: str | re.Pattern,
 def GetProcsByBaseName(base_name: str,
                        proc_list: dict[int, dict] =
                        GetProcs()) -> dict[int, dict]:
+    """
+    Retrieve a dictionary of processes have a specified executable base name.
+
+    Args:
+        base_name: Specifies the desired executable base name.
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+        where <proc-attr-key> is 'exe' and 'pid'.
+
+    Raises:
+        ValueError if base_name is empty.
+    """
+
     if (not base_name):
         raise ValueError("Invocation with an empty process base name.")
 
@@ -536,6 +651,15 @@ if __name__ == "__main__":
         _TEST_GetProcsByBaseName()
         _TEST_EmitProcsDict()
         _TEST_RequireProcsByBaseName()
+        help(GetProcsBasicMax)
+        help(GetProcsBasic)
+        help(GetProcs)
+        help(GetProcsInterpreter)
+        help(FilterProcsByPID)
+        help(GetProcsByPID)
+        help(GetProcsInterpreterByPID)
+        help(FilterProcsByPattern)
+        help(GetProcsByBaseName)
     except Exception as this_except:
         print("ERROR: Error in 'ProcCtl.py' internal test: ", this_except,
               file=sys.stderr)
