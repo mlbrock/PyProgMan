@@ -177,8 +177,8 @@ def GetProcsInterpreter(all_procs: bool = False) -> dict[int, dict]:
 
 # #############################################################################
 def FilterProcsByPID(src_pid_spec: int | list[int] | set[int],
-                     src_proc_list: dict[int, dict] =
-                     GetProcs()) -> dict[int, dict]:
+                     src_proc_list: dict[int, dict] | None =
+                     None) -> dict[int, dict]:
     """
     Filters a dictionary of processes by PID.
 
@@ -206,6 +206,9 @@ def FilterProcsByPID(src_pid_spec: int | list[int] | set[int],
                              str(type(src_pid_spec)))
 
     dst_proc_list: dict[int, dict] = {}
+
+    if (not src_proc_list):
+        src_proc_list = GetProcs()
 
     for this_key in src_proc_list:
         if (this_key in tmp_pid_spec):
@@ -255,8 +258,8 @@ def GetProcsInterpreterByPID(src_pid_spec: int | list[int] |
 
 # #############################################################################
 def FilterProcsByPattern(src_pattern_spec: str | re.Pattern,
-                         src_proc_list: dict[int, dict] =
-                         GetProcs()) -> dict[int, dict]:
+                         src_proc_list: dict[int, dict] | None =
+                         None) -> dict[int, dict]:
     """
     Filters a dictionary of processes by a specified regex pattern.
 
@@ -279,6 +282,9 @@ def FilterProcsByPattern(src_pattern_spec: str | re.Pattern,
         ThrowTypeNotInDomain("FilterProcsByPattern", "src_pattern_spec",
                              str(type(src_pattern_spec)))
 
+    if (not src_proc_list):
+        src_proc_list = GetProcs()
+
     dst_proc_list: dict[int, dict] = {}
     for this_key in src_proc_list:
         pattern_match = tmp_pattern_spec.search(str(src_proc_list[this_key]))
@@ -290,13 +296,14 @@ def FilterProcsByPattern(src_pattern_spec: str | re.Pattern,
 
 # #############################################################################
 def GetProcsByBaseName(base_name: str,
-                       proc_list: dict[int, dict] =
-                       GetProcs()) -> dict[int, dict]:
+                       src_proc_list: dict[int, dict] | None =
+                       None) -> dict[int, dict]:
     """
-    Retrieve a dictionary of processes have a specified executable base name.
+    Retrieve a dictionary of processes which have a specified executable base name.
 
     Args:
-        base_name: Specifies the desired executable base name.
+        base_name    : Specifies the desired executable base name.
+        src_proc_list: The source dictionary to be filtered, or None for the default.
 
     Returns:
         A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
@@ -311,7 +318,7 @@ def GetProcsByBaseName(base_name: str,
 
     return(FilterProcsByPattern(
         re.compile("'exe': '.*(\\\\|/)" + re.escape(base_name) + ".*'"),
-        proc_list))
+        src_proc_list))
 # #############################################################################
 
 # #############################################################################
@@ -640,6 +647,7 @@ def _TEST_RequireProcsByBaseName() -> None:
 # #############################################################################
 if __name__ == "__main__":
     try:
+        EmitSep('=')
         proc_list: dict[int, dict] = GetProcs()
         _TEST_ProcDictTypes(proc_list)
         _TEST_GetProcInfoKeys(5)
@@ -651,6 +659,7 @@ if __name__ == "__main__":
         _TEST_GetProcsByBaseName()
         _TEST_EmitProcsDict()
         _TEST_RequireProcsByBaseName()
+        EmitSep('=')
         help(GetProcsBasicMax)
         help(GetProcsBasic)
         help(GetProcs)
@@ -660,12 +669,10 @@ if __name__ == "__main__":
         help(GetProcsInterpreterByPID)
         help(FilterProcsByPattern)
         help(GetProcsByBaseName)
+        EmitSep('=')
     except Exception as this_except:
         print("ERROR: Error in 'ProcCtl.py' internal test: ", this_except,
               file=sys.stderr)
         print(traceback.format_exc())
 # #############################################################################
-
-
-
 
