@@ -93,11 +93,14 @@ def ThrowTypeNotInDomain(func_name: str, param_name: str,
 def GetProcsBasicMax(all_procs: bool = True, max_results: int = 0,
                      src_attrs: list[str] = []) -> dict[int, dict]:
     """
-    Retrieve information about current active processes up to a specified maximum.
+    Retrieve information about current active processes up to a specified
+        maximum.
 
     Args:
-        all_procs:   False to exclude processes owned by others or not on a terminal.
-        max_results: Maximum number of elements to be returned. If negative, all.
+        all_procs:   False to exclude processes owned by others or not on a
+            terminal.
+        max_results: Maximum number of elements to be returned. If negative,
+            all.
         src_attrs:   List of desired process attribute keys. If empty, all.
 
     Returns:
@@ -133,7 +136,8 @@ def GetProcsBasic(all_procs: bool = True,
     Retrieve information about current active processes.
 
     Args:
-        all_procs: False to exclude processes owned by others or not on a terminal.
+        all_procs: False to exclude processes owned by others or not on a
+            terminal.
         src_attrs: List of desired process attribute keys. If empty, all.
 
     Returns:
@@ -149,7 +153,8 @@ def GetProcs(all_procs: bool = False) -> dict[int, dict]:
     Retrieve information about current active processes.
 
     Args:
-        all_procs: False to exclude processes owned by others or not on a terminal.
+        all_procs: False to exclude processes owned by others or not on a
+            terminal.
 
     Returns:
         A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
@@ -165,7 +170,8 @@ def GetProcsInterpreter(all_procs: bool = False) -> dict[int, dict]:
     Retrieve information about current active processes.
 
     Args:
-        all_procs: False to exclude processes owned by others or not on a terminal.
+        all_procs: False to exclude processes owned by others or not on a
+            terminal.
 
     Returns:
         A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
@@ -299,11 +305,13 @@ def GetProcsByBaseName(base_name: str,
                        src_proc_list: dict[int, dict] | None =
                        None) -> dict[int, dict]:
     """
-    Retrieve a dictionary of processes which have a specified executable base name.
+    Retrieve a dictionary of processes which have a specified executable base
+        name.
 
     Args:
         base_name    : Specifies the desired executable base name.
-        src_proc_list: The source dictionary to be filtered, or None for the default.
+        src_proc_list: The source dictionary to be filtered, or None for the
+            default.
 
     Returns:
         A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
