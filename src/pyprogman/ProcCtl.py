@@ -315,7 +315,8 @@ def GetProcsByBaseName(base_name: str,
 
     Returns:
         A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
-        where <proc-attr-key> is 'exe' and 'pid'.
+        where the elements match the specified base name and where
+        <proc-attr-key> is 'exe' and 'pid'.
 
     Raises:
         ValueError if base_name is empty.
@@ -332,15 +333,38 @@ def GetProcsByBaseName(base_name: str,
 # #############################################################################
 def RequireProcsByBaseName(base_name: str, min_count: int = 0,
                            max_count: int | None = None,
-                           proc_list: dict[int, dict] =
-                           GetProcs()) -> dict[int, dict]:
+                           src_proc_list: dict[int, dict] | None =
+                           None) -> dict[int, dict]:
+    """
+    Retrieve a dictionary of processes which have a specified executable base
+        name and ensure the number of such processes fall within a specified
+        range.
+
+    Args:
+        base_name    : Specifies the desired executable base name.
+        min_count    : The minimum number of matching processes.
+        max_count    : The maximum number of matching processes.
+        src_proc_list: The source dictionary to be examined, or None for the
+            default.
+
+    Returns:
+        A dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ]
+        where the elements match the specified base name and where
+        <proc-attr-key> is 'exe' and 'pid'.
+
+    Raises:
+        ValueError if base_name is empty or if the number of processes which
+            match the base_name is outside of the range specified by min_count
+            and max_count (inclusive).
+    """
+
     max_count = max_count if max_count else min_count
     if (min_count > max_count):
         raise ValueError("The minimum count (" + str(min_count) + ") is " +
                          "greater than the maximum count (" +
                          str(max_count) + ").")
 
-    result_procs: dict[int, dict] = GetProcsByBaseName(base_name, proc_list)
+    result_procs: dict[int, dict] = GetProcsByBaseName(base_name, src_proc_list)
     result_count: int             = len(result_procs)
 
     if ((result_count < min_count) or (result_count > max_count)):
@@ -356,24 +380,71 @@ def RequireProcsByBaseName(base_name: str, min_count: int = 0,
 
 # #############################################################################
 def RequireProcsByBaseNameNone(base_name: str,
-                               proc_list: dict[int, dict] =
-                               GetProcs()) -> dict[int, dict]:
+                               src_proc_list: dict[int, dict] | None =
+                               None) -> dict[int, dict]:
+    """
+    Ensures that the dictionary of processes which have a specified executable
+        base name is empty.
 
-    return(RequireProcsByBaseName(base_name, 0, 0, proc_list))
+    Args:
+        base_name    : Specifies the desired executable base name.
+        src_proc_list: The source dictionary to be examined, or None for the
+            default.
+
+    Returns:
+        A empty dictionary of [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ].
+
+    Raises:
+        ValueError if base_name is empty or if the number of processes which
+            match the base_name is greater than zero (0).
+    """
+
+    return(RequireProcsByBaseName(base_name, 0, 0, src_proc_list))
 # #############################################################################
 
 # #############################################################################
 def RequireProcsByBaseNameSingle(base_name: str,
-                               proc_list: dict[int, dict] =
-                               GetProcs()) -> dict[int, dict]:
+                                 src_proc_list: dict[int, dict] | None =
+                                 None) -> dict[int, dict]:
+    """
+    Ensures that the dictionary of processes which have a specified executable
+        base name has only a single element.
 
-    return(RequireProcsByBaseName(base_name, 1, 1, proc_list))
+    Args:
+        base_name    : Specifies the desired executable base name.
+        src_proc_list: The source dictionary to be examined, or None for the
+            default.
+
+    Returns:
+        A dictionary containing an element representing the single process
+            which matches the specified base name. The dictionary is of type
+            [ <pid>, [ <proc-attr-key>, <proc-attr-value> ] ].
+
+    Raises:
+        ValueError if base_name is empty or if the number of processes which
+            match the base_name is not equal to one (1).
+    """
+
+    return(RequireProcsByBaseName(base_name, 1, 1, src_proc_list))
 # #############################################################################
 
 # #############################################################################
 def EmitProcsDict(proc_dict: dict[int, dict],
                   keys_spec: str | dict[str, Any] | list[str] | set[str] |
                   None = None) -> None:
+    """
+    Emits the contents of a given dictionary of processes to stdout.
+
+    Args:
+        proc_list: The source dictionary to be emitted.
+        keys_spec: Specifies the desired process attributes to be emitted. If
+            None, all processes attributes present in the elements of proc_list
+            will be emitted.
+
+    Returns:
+        None.
+    """
+
     if (not proc_dict):
         return
 
@@ -653,6 +724,14 @@ def _TEST_RequireProcsByBaseName() -> None:
 # #############################################################################
 
 # #############################################################################
+def _TEST_DumpFuncs(src_func_list: list[function]) -> None:
+    for this_func in src_func_list:
+        if (this_func is not src_func_list[0]):
+            EmitSep("-")
+        help(this_func)
+# #############################################################################
+
+# #############################################################################
 if __name__ == "__main__":
     try:
         EmitSep('=')
@@ -668,15 +747,22 @@ if __name__ == "__main__":
         _TEST_EmitProcsDict()
         _TEST_RequireProcsByBaseName()
         EmitSep('=')
-        help(GetProcsBasicMax)
-        help(GetProcsBasic)
-        help(GetProcs)
-        help(GetProcsInterpreter)
-        help(FilterProcsByPID)
-        help(GetProcsByPID)
-        help(GetProcsInterpreterByPID)
-        help(FilterProcsByPattern)
-        help(GetProcsByBaseName)
+        func_list: list[function] = [
+            GetProcsBasicMax,
+            GetProcsBasic,
+            GetProcs,
+            GetProcsInterpreter,
+            FilterProcsByPID,
+            GetProcsByPID,
+            GetProcsInterpreterByPID,
+            FilterProcsByPattern,
+            GetProcsByBaseName,
+            RequireProcsByBaseName,
+            RequireProcsByBaseNameNone,
+            RequireProcsByBaseNameSingle,
+            EmitProcsDict
+            ]
+        _TEST_DumpFuncs(func_list)
         EmitSep('=')
     except Exception as this_except:
         print("ERROR: Error in 'ProcCtl.py' internal test: ", this_except,
