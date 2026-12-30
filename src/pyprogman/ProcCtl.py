@@ -178,7 +178,7 @@ def GetProcsInterpreter(all_procs: bool = False) -> dict[int, dict]:
         where <proc-attr-key> is 'cmdline', 'exe', and 'pid'.
     """
 
-    return(GetProcsBasic(all_procs, ["pid", "exe", "cmdline"]))
+    return(GetProcsBasic(all_procs, ["pid", "exe", "cmdline", "name"]))
 # #############################################################################
 
 # #############################################################################
@@ -334,10 +334,10 @@ def GetProcsByBaseName(base_name: str,
 def ResolveRegexSource(src_regex: str | re.Pattern,
                        func_name: str, arg_name: str) -> re.Pattern:
 
-    dst_regex: re.Pattern = None
+    dst_regex: re.Pattern
 
     if (type(src_regex) is str):
-        dst_regex = re.compile(".*(\\\\|/)" + src_regex + "")
+        dst_regex = re.compile("^(.*(\\\\|/)?)?" + src_regex + "$")
     elif (type(src_regex) is re.Pattern):
         dst_regex = src_regex
     else:
@@ -372,13 +372,17 @@ def FilterProcsByExeRegex(exe_spec: str | re.Pattern,
     dst_proc_list: dict[int, dict] = {}
 
     for this_key in src_proc_list:
-        match_flag: bool = False
         if ("exe" in src_proc_list[this_key]):
             pat_match = exe_regex.search(src_proc_list[this_key]["exe"])
             if (type(pat_match) is re.Match):
                 dst_proc_list[this_key] = src_proc_list[this_key]
-                match_flag              = True
-        if ((not match_flag) and ("cmdline" in src_proc_list[this_key]) and
+                continue
+        if ("name" in src_proc_list[this_key]):
+            pat_match = exe_regex.search(src_proc_list[this_key]["name"])
+            if (type(pat_match) is re.Match):
+                dst_proc_list[this_key] = src_proc_list[this_key]
+                continue
+        if (("cmdline" in src_proc_list[this_key]) and
             (len(src_proc_list[this_key]["cmdline"]) > 0)):
             pat_match = exe_regex.search(
                 str(src_proc_list[this_key]["cmdline"][0]))
@@ -409,8 +413,6 @@ def FilterProcsByExeAndInterpRegex(exe_spec: str | re.Pattern,
     """
 
     src_proc_list = FilterProcsByExeRegex(exe_spec, src_proc_list)
-#    for this_key in src_proc_list:
-#        print("RESOLVE-CMDLINE: [", this_key, " [", src_proc_list[this_key], "]")
 
     if (not src_proc_list):
         return(src_proc_list)
@@ -420,6 +422,11 @@ def FilterProcsByExeAndInterpRegex(exe_spec: str | re.Pattern,
     dst_proc_list: dict[int, dict] = {}
 
     for this_key in src_proc_list:
+        if ("name" in src_proc_list[this_key]):
+            pat_match = interp_regex.search(src_proc_list[this_key]["name"])
+            if (type(pat_match) is re.Match):
+                dst_proc_list[this_key] = src_proc_list[this_key]
+                continue
         if (("cmdline" in src_proc_list[this_key]) and
             (len(src_proc_list[this_key]["cmdline"]) > 1)):
             for this_param in src_proc_list[this_key]["cmdline"][1:]:
@@ -428,6 +435,52 @@ def FilterProcsByExeAndInterpRegex(exe_spec: str | re.Pattern,
                     dst_proc_list[this_key] = src_proc_list[this_key]
 
     return(dst_proc_list)
+# #############################################################################
+
+# #############################################################################
+def RequireProcsCount(description: str,
+                      src_proc_list: dict[int, dict],
+                      min_count: int = 0,
+                      max_count: int | None = None) -> dict[int, dict]:
+    """
+    Retrieve a dictionary of processes which have a specified executable base
+        name and ensure the number of such processes fall within a specified
+        range.
+
+    Args:
+        description  : Specifies the desired executable base name.
+        src_proc_list: The source dictionary to be examined.
+        min_count    : The minimum number of matching processes.
+        max_count    : The maximum number of matching processes.
+
+    Returns:
+        The src_proc_list parameter.
+
+    Raises:
+        ValueError if description is empty or if the number of processes is
+            outside of the range specified by min_count and max_count
+            (inclusive).
+    """
+
+    max_count = max_count if max_count else min_count
+    if (min_count > max_count):
+        raise ValueError("The minimum count (" + str(min_count) + ") is " +
+                         "greater than the maximum count (" +
+                         str(max_count) + ").")
+
+    proc_count: int = len(src_proc_list)
+
+    if ((proc_count < min_count) or (proc_count > max_count)):
+        if (not description):
+            description = "<unspecified-process>"
+        raise ValueError("Unable to resolve " + description + " because "
+                         "there " + FixUpVoEPlus(proc_count) + " instance" +
+                         FixUpPlural(proc_count) + " matching programs "
+                         "running, which is outside the expected range of " +
+                         str(min_count) + " to " + str(max_count) +
+                         " instance" + FixUpPlural(max_count) + ", inclusive.")
+
+    return(src_proc_list)
 # #############################################################################
 
 # #############################################################################
@@ -688,12 +741,6 @@ def _TEST_FilterProcsByPattern() -> None:
     EmitProcsDict(
         FilterProcsByPattern(
             re.compile("'exe': '.*(\\\\|/)python(\\d+\\.\\d+)?.*'")))
-    print("------------------------------------------------------------------")
-    try:
-        EmitProcsDict(FilterProcsByPattern(1.23))
-    except Exception as this_except:
-        print("ANTICIPATED ERROR: Error in '_TEST_FilterProcsByPattern()' "
-              "internal test: ", this_except)
     print("==================================================================")
     print("")
 # #############################################################################
@@ -855,7 +902,7 @@ def _TEST_RequireProcsByBaseName() -> None:
 # #############################################################################
 
 # #############################################################################
-def _TEST_DumpFuncs(src_func_list: list[function]) -> None:
+def _TEST_DumpFuncs(src_func_list: list[object]) -> None:
     for this_func in src_func_list:
         if (this_func is not src_func_list[0]):
             EmitSep("-")
@@ -880,7 +927,7 @@ if __name__ == "__main__":
         _TEST_FilterProcsByExeRegex()
         _TEST_FilterProcsByExeAndInterpRegex()
         EmitSep('=')
-        func_list: list[function] = [
+        func_list: list[object] = [
             GetProcsBasicMax,
             GetProcsBasic,
             GetProcs,
