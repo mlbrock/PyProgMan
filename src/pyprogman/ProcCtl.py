@@ -20,8 +20,11 @@
 # #############################################################################
 
 # #############################################################################
+import os
 import psutil
 import re
+import signal
+import time
 
 from typing import Any
 # #############################################################################
@@ -435,6 +438,62 @@ def FilterProcsByExeAndInterpRegex(exe_spec: str | re.Pattern,
                     dst_proc_list[this_key] = src_proc_list[this_key]
 
     return(dst_proc_list)
+# #############################################################################
+
+# #############################################################################
+def _KillAProcessInternal(proc_pid: int, proc_name: str,
+                          kill_signal: bool = False,
+                          wait_secs: int = 10) -> bool:
+
+    wait_secs = wait_secs if (wait_secs > 0) else 10
+    proc_name = proc_name if proc_name else "*UNSPECIFIED-PROC-NAME*"
+
+    signal_value   : int = signal.SIGKILL if kill_signal else signal.SIGTERM
+    signal_name    : str = "SIGKILL"      if kill_signal else "SIGTERM"
+    sleep_count    : int = 0
+    sleep_max      : int = wait_secs * 10
+    pid_exists     : bool = False
+
+    while (sleep_count < sleep_max):
+        sleep_count += 1
+        pid_exists   = psutil.pid_exists(proc_pid)
+        if (not pid_exists):
+            break;
+        if (sleep_count == 1):
+            os.kill(proc_pid, signal_value)
+            log_msg: str = "Sent " + signal_name + " to the " + proc_name + \
+                " process having PID " + str(proc_pid) + " ... Will wait " + \
+                "up to " + str(wait_secs) + " seconds for it to exit"
+            log_msg += " before sending a SIGKILL." if kill_signal else "."
+            print("YYYY-MM-DD hh:mm:ss.nnnnnnnnn INFO      1234567890:",
+                  log_msg)
+        time.sleep(0.1)
+
+    return(pid_exists)
+# #############################################################################
+
+# #############################################################################
+def StopAPid(proc_pid: int, proc_name: str, wait_secs_term: int = 10,
+             wait_secs_kill: int = 10) -> bool:
+
+    if (_KillAProcessInternal(proc_pid, proc_name, False, wait_secs_term)):
+        _KillAProcessInternal(proc_pid, proc_name,  True, wait_secs_kill)
+
+    pid_exists: bool = psutil.pid_exists(proc_pid)
+
+    if (not pid_exists):
+        log_msg: str = "The " + proc_name + " process with PID " + \
+            str(proc_pid) + " has been stopped."
+        print("YYYY-MM-DD hh:mm:ss.nnnnnnnnn INFO      1234567890:",
+            log_msg)
+    else:
+        log_msg: str = "Unable to stop the " + proc_name + " process with " + \
+            "PID " + str(proc_pid) + " --- contact system administration " + \
+            "personnel."
+        print("YYYY-MM-DD hh:mm:ss.nnnnnnnnn FATAL     1234567890:",
+              log_msg)
+
+    return(pid_exists)
 # #############################################################################
 
 # #############################################################################
@@ -873,6 +932,14 @@ def _TEST_FilterProcsByExeRegex() -> None:
     print(UnderlineString(
         "FilterProcsByExeRegex(): '" + exe_spec + "'"))
     EmitProcsDict(FilterProcsByExeRegex(exe_spec))
+    print("------------------------------------------------------------------")
+    exe_spec   = "MdCollectorISE"
+    print(UnderlineString(
+        "FilterProcsByExeRegex(): '" + exe_spec + "'"))
+    md_coll_ise_dict: dict[int, dict] = FilterProcsByExeRegex(exe_spec)
+    EmitProcsDict(md_coll_ise_dict)
+    for this_key in md_coll_ise_dict:
+        StopAPid(this_key, md_coll_ise_dict[this_key]["name"])
     print("==================================================================")
 # #############################################################################
 
